@@ -328,6 +328,48 @@
     </div>
     
     <el-dialog
+      v-model="deviceFormVisible"
+      :title="isEditDevice ? '编辑设备' : '新增设备'"
+      width="600px"
+      :close-on-click-modal="false"
+    >
+      <el-form
+        ref="deviceFormRef"
+        :model="deviceForm"
+        :rules="deviceFormRules"
+        label-width="100px"
+      >
+        <el-form-item label="设备名称" prop="name">
+          <el-input v-model="deviceForm.name" placeholder="请输入设备名称" />
+        </el-form-item>
+        <el-form-item label="设备类型" prop="type">
+          <el-select v-model="deviceForm.type" placeholder="请选择设备类型" style="width: 100%">
+            <el-option label="心电图机" value="心电图机" />
+            <el-option label="监护仪" value="监护仪" />
+            <el-option label="呼吸机" value="呼吸机" />
+            <el-option label="除颤器" value="除颤器" />
+            <el-option label="输液泵" value="输液泵" />
+            <el-option label="其他" value="其他" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="放置位置" prop="location">
+          <el-input v-model="deviceForm.location" placeholder="请输入放置位置" />
+        </el-form-item>
+        <el-form-item label="设备状态" prop="status">
+          <el-radio-group v-model="deviceForm.status">
+            <el-radio value="online">在线</el-radio>
+            <el-radio value="offline">离线</el-radio>
+            <el-radio value="maintenance">维护中</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="deviceFormVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitDeviceForm">确定</el-button>
+      </template>
+    </el-dialog>
+    
+    <el-dialog
       v-model="deviceDetailVisible"
       title="设备详情"
       width="900px"
@@ -401,7 +443,7 @@
 import { ref, computed, reactive } from 'vue'
 import { useDeviceStore } from '@/stores/device'
 import type { Device } from '@/stores/device'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 
 const deviceStore = useDeviceStore()
 
@@ -411,7 +453,29 @@ const viewMode = ref('card')
 const searchKeyword = ref('')
 const filterStatus = ref('')
 const deviceDetailVisible = ref(false)
+const deviceFormVisible = ref(false)
+const isEditDevice = ref(false)
 const selectedDevice = ref<Device | null>(null)
+const deviceFormRef = ref<FormInstance>()
+
+const deviceForm = reactive({
+  name: '',
+  type: '',
+  location: '',
+  status: 'online' as Device['status']
+})
+
+const deviceFormRules: FormRules = {
+  name: [
+    { required: true, message: '请输入设备名称', trigger: 'blur' }
+  ],
+  type: [
+    { required: true, message: '请选择设备类型', trigger: 'change' }
+  ],
+  location: [
+    { required: true, message: '请输入放置位置', trigger: 'blur' }
+  ]
+}
 
 const lifecycleSteps = [
   { id: 1, name: '采购入库', description: '新设备入库', icon: 'Box' },
@@ -622,7 +686,12 @@ function getScrapStatusLabel(status: string) {
 }
 
 function handleAdd() {
-  ElMessage.info('新增设备')
+  isEditDevice.value = false
+  deviceForm.name = ''
+  deviceForm.type = ''
+  deviceForm.location = ''
+  deviceForm.status = 'online'
+  deviceFormVisible.value = true
 }
 
 function handleBatchMaintenance() {
@@ -636,9 +705,16 @@ function handleViewDevice(device: Device) {
 
 function handleEditDevice(device?: Device) {
   if (device) {
-    ElMessage.info(`编辑设备: ${device.name}`)
+    isEditDevice.value = true
+    selectedDevice.value = device
+    deviceForm.name = device.name
+    deviceForm.type = device.type
+    deviceForm.location = device.location
+    deviceForm.status = device.status
+    deviceDetailVisible.value = false
+    deviceFormVisible.value = true
   } else {
-    ElMessage.info('新增设备')
+    handleAdd()
   }
 }
 
@@ -650,6 +726,25 @@ function handleMaintain(device?: Device) {
 
 function handleViewMaintenance(record: MaintenanceRecord) {
   ElMessage.info(`查看维护记录: ${record.id}`)
+}
+
+async function submitDeviceForm() {
+  if (!deviceFormRef.value) return
+  
+  await deviceFormRef.value.validate((valid) => {
+    if (valid) {
+      if (isEditDevice.value && selectedDevice.value) {
+        selectedDevice.value.name = deviceForm.name
+        selectedDevice.value.type = deviceForm.type
+        selectedDevice.value.location = deviceForm.location
+        selectedDevice.value.status = deviceForm.status
+        ElMessage.success('设备信息更新成功')
+      } else {
+        ElMessage.success('设备新增成功')
+      }
+      deviceFormVisible.value = false
+    }
+  })
 }
 </script>
 
