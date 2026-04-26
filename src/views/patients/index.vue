@@ -392,8 +392,8 @@ function handleReset() {
   filterForm.department = ''
   filterForm.status = ''
   filterForm.gender = ''
-  patientStore.setFilter({})
-  ElMessage.info('筛选条件已重置')
+  patientStore.resetFilter()
+  ElMessage.success('已恢复默认筛选条件')
 }
 
 function handleSelectionChange(selection: TableSelection[]) {
