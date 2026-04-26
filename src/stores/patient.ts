@@ -91,6 +91,13 @@ export const usePatientStore = defineStore('patient', () => {
     currentPage.value = 1
   }
 
+  function resetFilter() {
+    currentFilter.value = {}
+    currentPage.value = 1
+    pageSize.value = 10
+    selectedIds.value = []
+  }
+
   function toggleSelection(id: number) {
     const index = selectedIds.value.indexOf(id)
     if (index > -1) {
@@ -137,6 +144,7 @@ export const usePatientStore = defineStore('patient', () => {
     paginatedPatients,
     total,
     setFilter,
+    resetFilter,
     toggleSelection,
     selectAll,
     clearSelection,
